@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EnableX Voice — Inbound Voice Bot</title>
+  <link rel="shortcut icon" type="image/ico" href="./public/img/favicon.ico">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/css/all.min.css"
+    integrity="sha256-h20CPZ0QyXlBuAw7A+KluUYx/3pK+c7lYEpqLTlxjYQ=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.5.0/css/bootstrap.min.css"
+    integrity="sha256-aAr2Zpq8MZ+YA/D6JtRD3xtrwpEz2IqOS+pWD/7XKIw=" crossorigin="anonymous">
+  <style>
+    :root {
+      --brand: #0057b8;
+      --brand-light: #e8f0fb;
+      --bot-bg: #0057b8;
+      --user-bg: #e9ecef;
+      --user-text: #212529;
+      --radius: 18px;
+    }
+
+    body { background: #f4f7fb; font-family: 'Segoe UI', sans-serif; }
+
+    /* ── Header ─────────────────────────────────────── */
+    .top-bar {
+      background: #fff;
+      border-bottom: 1px solid #dee2e6;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .top-bar img { height: 32px; }
+    .top-bar h1 { font-size: 1.1rem; margin: 0; color: #333; font-weight: 600; }
+
+    /* ── Layout ──────────────────────────────────────── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 0;
+      height: calc(100vh - 58px);
+    }
+
+    /* ── Left panel — status ───────────────────────── */
+    .status-panel {
+      background: #fff;
+      border-right: 1px solid #dee2e6;
+      overflow-y: auto;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .status-panel h2 { font-size: 1rem; font-weight: 700; color: #333; margin-bottom: 4px; }
+
+    /* ── Status badge ──────────────────────────────── */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .status-badge .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+    .status-idle       { background: #f8f9fa; color: #6c757d; }
+    .status-idle .dot  { background: #adb5bd; }
+    .status-incoming   { background: #fff3cd; color: #856404; }
+    .status-incoming .dot { background: #ffc107; animation: pulse 1s infinite; }
+    .status-connected  { background: #d1e7dd; color: #0a6640; }
+    .status-connected .dot { background: #198754; }
+    .status-disconnected { background: #f8d7da; color: #842029; }
+    .status-disconnected .dot { background: #dc3545; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .call-info {
+      font-size: 0.82rem;
+      color: #555;
+      line-height: 1.7;
+    }
+    .call-info strong { color: #333; }
+
+    .btn-end {
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: none;
+      width: 100%;
+    }
+    .btn-end:hover { background: #b02a37; }
+
+    .info-box {
+      background: var(--brand-light);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.8rem;
+      color: #333;
+      line-height: 1.6;
+    }
+    .info-box strong { color: var(--brand); }
+
+    /* ── Right panel — conversation ─────────────────── */
+    .convo-panel {
+      display: flex;
+      flex-direction: column;
+      background: #f4f7fb;
+    }
+    .convo-header {
+      background: #fff;
+      border-bottom: 1px solid #dee2e6;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .convo-header h2 { margin: 0; font-size: 1rem; font-weight: 700; color: #333; }
+    .convo-header small { color: #888; font-size: 0.78rem; }
+
+    .convo-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ── Chat bubbles ──────────────────────────────── */
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .msg-row.bot    { justify-content: flex-end; }
+    .msg-row.user   { justify-content: flex-start; }
+    .msg-row.system { justify-content: center; }
+
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .avatar.bot  { background: var(--brand); color: #fff; order: 2; }
+    .avatar.user { background: #6c757d; color: #fff; }
+
+    .bubble {
+      max-width: 65%;
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .bubble.bot {
+      background: var(--bot-bg);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble.user {
+      background: var(--user-bg);
+      color: var(--user-text);
+      border-bottom-left-radius: 4px;
+    }
+    .bubble.partial {
+      background: #dce5f5;
+      color: #555;
+      font-style: italic;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-label {
+      font-size: 0.7rem;
+      color: #999;
+      margin-bottom: 3px;
+    }
+    .msg-row.bot  .msg-label { text-align: right; }
+    .msg-row.user .msg-label { text-align: left; }
+
+    .msg-col { display: flex; flex-direction: column; }
+    .msg-row.bot  .msg-col { align-items: flex-end; }
+    .msg-row.user .msg-col { align-items: flex-start; }
+
+    .system-pill {
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.75rem;
+      color: #888;
+    }
+
+    /* ── Empty state ───────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      color: #adb5bd;
+      margin: auto;
+    }
+    .empty-state i { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <img src="./public/img/enableX_logo.png" alt="EnableX">
+  <h1>Inbound Voice Bot — Streaming</h1>
+</div>
+
+<!-- ===== Setup Guide ===== -->
+<div style="padding:12px 20px 0;">
+  <details class="setup-guide">
+    <summary class="setup-guide-toggle" style="list-style:none;-webkit-appearance:none;">
+      <span class="fa fa-info-circle mr-2"></span>Setup Guide — How to run this sample
+      <span class="fa fa-chevron-down toggle-icon ml-auto"></span>
+    </summary>
+    <div class="setup-steps">
+      <div class="setup-step">
+        <div class="step-number">1</div>
+        <div class="step-body">
+          <h6>Install dependencies</h6>
+          <code>npm install</code>
+        </div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="setup-step">
+        <div class="step-number">2</div>
+        <div class="step-body">
+          <h6>Configure credentials</h6>
+          <code>cp example-env .env</code>
+          <p>Fill in <strong>ENABLEX_APP_ID</strong>, <strong>ENABLEX_APP_KEY</strong>, and <strong>SUBSCRIPTIONKEY</strong> (Azure Speech Services key — required for speech-to-text). Set <strong>LISTEN_SSL=false</strong>.</p>
+          <p>The server starts two listeners: the webhook HTTP server on <strong>SERVICE_PORT</strong> (default 3000) and the WebSocket audio server on <strong>WS_PORT</strong> (default 9091). Set <strong>WSS_URL</strong> to the public address of your WebSocket server (e.g. <code>wss://&lt;ngrok-host&gt;:9091</code> — see step 3).</p>
+        </div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="setup-step">
+        <div class="step-number">3</div>
+        <div class="step-body">
+          <h6>Create ngrok tunnels</h6>
+          <code>ngrok http 3000</code>
+          <p>Set the https URL as <strong>PUBLIC_WEBHOOK_URL</strong> in <strong>.env</strong>.</p>
+          <p>Also expose the WebSocket port: <code>ngrok tcp 9091</code>. Use the resulting host and port to build your <strong>WSS_URL</strong> (e.g. <code>wss://0.tcp.ngrok.io:12345</code>) in <strong>.env</strong>.</p>
+        </div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="setup-step">
+        <div class="step-number">4</div>
+        <div class="step-body">
+          <h6>Configure portal webhook</h6>
+          <p>In the <a href="https://portal.enablex.io/projects/dashboard/voice/phone-numbers/" target="_blank">EnableX portal</a>, set your virtual number's webhook to the ngrok URL + <strong>/event</strong>.</p>
+        </div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="setup-step">
+        <div class="step-number">5</div>
+        <div class="step-body">
+          <h6>Start the server</h6>
+          <code>npm start</code>
+          <p>Open <strong>http://localhost:3000</strong>. Inbound calls connect automatically to the bot.</p>
+        </div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<div class="main-grid">
+
+  <!-- ════════ LEFT: Status ════════ -->
+  <div class="status-panel">
+    <div>
+      <h2><i class="fas fa-phone-alt mr-2"></i>Call Status</h2>
+      <div id="statusBadge" class="status-badge status-idle" style="margin-top:10px">
+        <span class="dot"></span>
+        <span id="statusText">Waiting for call</span>
+      </div>
+    </div>
+
+    <div class="call-info" id="callInfo" style="display:none">
+      <div><strong>Call ID:</strong> <span id="callId">—</span></div>
+    </div>
+
+    <button class="btn-end" id="btnEnd">
+      <i class="fas fa-phone-slash mr-1"></i> End Call
+    </button>
+
+    <div class="info-box">
+      <strong>How it works</strong><br>
+      When a call arrives, it is automatically accepted and connected to the WebSocket audio stream.
+      The bot plays a greeting, then listens to the caller in real time using Azure Speech-to-Text.
+      The live conversation appears on the right.
+    </div>
+  </div>
+
+  <!-- ════════ RIGHT: Conversation ════════ -->
+  <div class="convo-panel">
+    <div class="convo-header">
+      <h2><i class="fas fa-comments mr-2"></i>Live Conversation</h2>
+      <small id="convoHint">Waiting for an inbound call…</small>
+    </div>
+
+    <div class="convo-body" id="convoBody">
+      <div class="empty-state" id="emptyState">
+        <i class="fas fa-headset"></i>
+        <p>The live bot–caller conversation will appear here<br>once a call is connected.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"
+  integrity="sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0=" crossorigin="anonymous"></script>
+<script type="text/javascript" src="./public/js/index.js"></script>
+</body>
+</html>

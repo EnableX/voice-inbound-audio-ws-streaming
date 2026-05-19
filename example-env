@@ -1,0 +1,48 @@
+# Access Credentials for API
+
+# Your APP ID after creation of application on https://portal.enablex.io/
+# Example - 5f1e99bf90ce3c3ccsc52e6462
+ENABLEX_APP_ID=
+# Your APP KEY after creation of application on https://portal.enablex.io/
+# Example - Ry3uEurydeSyTuReXaDuMe9u7ysasadd2d2d2by
+ENABLEX_APP_KEY=
+# Azure Cognitive Services subscription key
+SUBSCRIPTIONKEY=
+
+# Set port on which this service will run
+SERVICE_PORT=3000
+
+# Webhook - EnableX will send HTTP requests to your application after certain events occur.
+#   If you have deployed this service on a web server which is publicly accessible,
+#   set the public URL. Example - https://{PUBLIC_URL}
+#   For local testing with ngrok: run `ngrok http 3000` and paste the https URL here.
+PUBLIC_WEBHOOK_URL=
+
+# WebSocket URL that EnableX will connect to for audio streaming
+# Must be publicly reachable; use wss:// when LISTEN_SSL=true
+# For local testing: run `ngrok tcp 9091` and use the resulting host/port, e.g. wss://0.tcp.ngrok.io:12345
+WSS_URL=
+
+# Port for the WebSocket (WSS) server
+WS_PORT=9091
+
+# Greeting text the bot plays when the call connects
+GREETING_TEXT=Hello, thank you for calling. How can I help you today?
+
+# SSL Certificate (Self Signed or Registered)
+# Make a directory called certs on the root of the project - mkdir certs
+# Change to certs directory - cd certs
+# Create and Install certificates:
+#   openssl req -nodes -new -x509 -keyout example.key -out example.crt -days 365 \
+#     -subj '/CN=example.com/O=My Company Name LTD./C=US'
+#   cat example.crt > example.ca-bundle
+
+# Run the server on http or https
+LISTEN_SSL=false
+
+# use the certificate .key [self signed or registered]
+CERTIFICATE_SSL_KEY=
+# use the certificate .crt [self signed or registered]
+CERTIFICATE_SSL_CERT=
+# use the certificate CA [chain] [self signed or registered]
+CERTIFICATE_SSL_CACERTS=
